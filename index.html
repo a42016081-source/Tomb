@@ -235,7 +235,7 @@ function load(cb){
  const fin=raw=>{if(raw)try{S=Object.assign(DEF(),JSON.parse(raw))}catch(e){}
   try{NOTES=JSON.parse(localStorage.getItem(K+'_n')||'[]')}catch(e){}
   WPIMG=localStorage.getItem(K+'_wp'); if(!S.home.length) S.home=defaultHome(); if(!S.v2){S.v2=1;['reminders','maps','voice'].forEach(i=>{if(!S.home.includes(i))S.home.push(i)})} cb()};
- if(!v&&tg&&tg.CloudStorage){tg.CloudStorage.getItem(K,(e,r)=>fin(r))}else fin(v);
+ if(!v&&tg&&tg.initData&&tg.CloudStorage){let done=0;const once=r=>{if(!done){done=1;fin(r)}};try{tg.CloudStorage.getItem(K,(e,r)=>once(r))}catch(e){once(null)}setTimeout(()=>once(null),1500)}else fin(v);
 }
 function defaultHome(){return ['calendar','clock','weather','notes','calc','player','store','reminders','maps','voice']
  .concat(S.web.map(w=>w.id))}
@@ -270,7 +270,7 @@ function tick(){const d=new Date();const t=d.toLocaleTimeString('en-US',{hour:'n
 setInterval(tick,1000);
 if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{$('#bpct').textContent=Math.round(b.level*100);$('#bfill').style.width=Math.round(b.level*90)+'%'};u();b.onlevelchange=u});
 function setTheme(){$('#dev').classList.toggle('dark',S.dark);
- $('#wp').style.background=WPIMG?`url(${WPIMG}) center/cover`:WALLS[S.wall%WALLS.length];
+ $('#wp').style.background=WPIMG?`url(${WPIMG}) center/cover`:WALLS[S.wall%WALLS.length];$('#lockscr .wpb').style.background=$('#wp').style.background;
  $('#dim').style.opacity=(100-S.bright)/100*.75;updateBars()}
 function updateBars(){const lightApp=state.screen==='app'&&!S.dark&&!(appOf(state.cur)||{}).dark;
  $('#status').classList.toggle('dk',lightApp);$('#hz').classList.toggle('dk',lightApp)}
