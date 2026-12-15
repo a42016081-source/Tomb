@@ -8,7 +8,7 @@ import os
 from keep_alive import keep_alive
 keep_alive()
 # Insert your Telegram bot token here
-bot = telebot.TeleBot('8012442954:AAGe4J')
+bot = telebot.TeleBot('8012442954:AAGe4JA6q5rKVr13IODldipovZ8_sFxU2LY')
 
 # Admin user IDs
 admin_id = {"1929943036"}
