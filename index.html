@@ -234,10 +234,10 @@ function load(cb){
  let v=localStorage.getItem(K);
  const fin=raw=>{if(raw)try{S=Object.assign(DEF(),JSON.parse(raw))}catch(e){}
   try{NOTES=JSON.parse(localStorage.getItem(K+'_n')||'[]')}catch(e){}
-  WPIMG=localStorage.getItem(K+'_wp'); if(!S.home.length) S.home=defaultHome(); if(!S.v2){S.v2=1;['reminders','maps','voice'].forEach(i=>{if(!S.home.includes(i))S.home.push(i)})} cb()};
+  WPIMG=localStorage.getItem(K+'_wp'); if(!S.home.length) S.home=defaultHome(); if(!S.v3){S.v3=1;['phone','mail','translate'].forEach(i=>{if(!S.home.includes(i))S.home.push(i)})} if(!S.v2){S.v2=1;['reminders','maps','voice'].forEach(i=>{if(!S.home.includes(i))S.home.push(i)})} cb()};
  if(!v&&tg&&tg.initData&&tg.CloudStorage){let done=0;const once=r=>{if(!done){done=1;fin(r)}};try{tg.CloudStorage.getItem(K,(e,r)=>once(r))}catch(e){once(null)}setTimeout(()=>once(null),1500)}else fin(v);
 }
-function defaultHome(){return ['calendar','clock','weather','notes','calc','player','store','reminders','maps','voice']
+function defaultHome(){return ['calendar','clock','weather','notes','calc','player','store','reminders','maps','voice','phone','mail','translate']
  .concat(S.web.map(w=>w.id))}
 async function sha(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
@@ -256,11 +256,24 @@ const BUILT={
  store:{n:'App Store',e:'🅰️',c:'linear-gradient(#5ac8fa,#007aff)',r:rStore},
  reminders:{n:'Reminders',e:'✅',c:'linear-gradient(#fff,#e5e5ea)',r:rRem},
  maps:{n:'Maps',e:'🗺️',c:'linear-gradient(#34c759,#30b0c7)',r:rMaps},
+ phone:{n:'Phone',e:'📞',c:'linear-gradient(#34c759,#248a3d)',r:rPhone},
+ mail:{n:'Mail',e:'✉️',c:'linear-gradient(#5ac8fa,#0a84ff)',r:rMail},
+ translate:{n:'Translate',e:'🌐',c:'linear-gradient(#0a84ff,#0040dd)',r:rTrans},
  voice:{n:'Voice Memos',e:'🎙️',c:'linear-gradient(#333,#000)',r:rVoice,dark:1}
 };
 const appOf=id=>BUILT[id]||S.web.find(w=>w.id===id);
 const icBg=a=>a.c&&a.c[0]==='#'?`linear-gradient(145deg,${a.c},${a.c}aa)`:a.c;
-const icHTML=(a,x='')=>`<div class="ic" style="background:${icBg(a)}">${a.e}</div>`;
+const sv=b=>`<svg viewBox="0 0 60 60" width="100%" height="100%">${b}</svg>`;
+const IC={
+ YouTube:sv('<rect width="60" height="60" fill="#fff"/><rect x="8" y="16" width="44" height="30" rx="9" fill="#f00"/><path d="M26 23l14 8-14 8z" fill="#fff"/>'),
+ Instagram:sv('<defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fd5949"/><stop offset=".5" stop-color="#d6249f"/><stop offset="1" stop-color="#285aeb"/></linearGradient></defs><rect width="60" height="60" fill="url(#igg)"/><rect x="14" y="14" width="32" height="32" rx="10" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="30" cy="30" r="7.5" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="40" cy="20" r="2.2" fill="#fff"/>'),
+ Facebook:sv('<rect width="60" height="60" fill="#1877f2"/><text x="33" y="62" font-size="68" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">f</text>'),
+ Netflix:sv('<rect width="60" height="60" fill="#000"/><text x="30" y="45" font-size="44" font-weight="900" font-family="Arial,sans-serif" fill="#e50914" text-anchor="middle">N</text>'),
+ WhatsApp:sv('<rect width="60" height="60" fill="#25d366"/><circle cx="30" cy="30" r="16" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M24 22c0 8 6 14 14 14l2-4-5-2-2 2c-3-1-5-3-6-6l2-2-2-5z" fill="#fff"/>'),
+ X:sv('<rect width="60" height="60" fill="#000"/><path d="M17 15l26 30M43 15L17 45" stroke="#fff" stroke-width="5"/>'),
+ Spotify:sv('<rect width="60" height="60" fill="#1db954"/><circle cx="30" cy="30" r="18" fill="#000"/><path d="M19 24c8-3 17-2 24 2M20 31c7-2 14-1 20 2M21 38c6-2 12-1 17 2" stroke="#1db954" stroke-width="3.5" fill="none" stroke-linecap="round"/>')
+};
+const icHTML=(a,x='')=>IC[a.n]?`<div class="ic" style="padding:0;overflow:hidden">${IC[a.n]}</div>`:`<div class="ic" style="background:${icBg(a)}">${a.e}</div>`;
 
 /* ---------- status / clock ---------- */
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -361,14 +374,15 @@ function closeQ(){$('#qmenu').style.display='none'}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#qmenu')&&!e.target.closest('.app'))closeQ()});
 
 /* ---------- open / close app ---------- */
-function openApp(id,fromEl){const a=appOf(id);if(!a)return;
- if(a.m==='ext'&&!PROXY){tg?tg.openLink(a.u):window.open(a.u,'_blank');return}
+const NATIVE={YouTube:rYT};
+function openApp(id,fromEl){const a=appOf(id);if(!a)return;const nat=NATIVE[a.n];
+ if(a.m==='ext'&&!PROXY&&!nat){tg?tg.openLink(a.u):window.open(a.u,'_blank');return}
  const win=$('#appwin'),body=$('#abody');runCleanup();body.innerHTML='';body.className='';
  let ox='50%',oy='50%';const el=fromEl||$(`.app[data-id="${id}"] .ic`);
  if(el){const r=el.getBoundingClientRect(),d=$('#dev').getBoundingClientRect();ox=r.left-d.left+r.width/2+'px';oy=r.top-d.top+r.height/2+'px'}
  win.style.transformOrigin=`${ox} ${oy}`;
  state.cur=id;state.screen='app';state.recents=[id,...state.recents.filter(x=>x!==id)].slice(0,8);
- if(a.r)a.r(body);else rWeb(body,a);
+ if(a.r)a.r(body);else if(nat)nat(body,a);else rWeb(body,a);
  requestAnimationFrame(()=>win.classList.add('show'));updateBars();closeSheets();closeSpot()}
 function runCleanup(){if(state.cleanup){try{state.cleanup()}catch(e){}state.cleanup=null}}
 function closeApp(instant){const win=$('#appwin');if(instant){win.style.transition='none'}
@@ -434,7 +448,7 @@ function rSafari(b){b.classList.add('fit');
 
 /* ---------- App Store ---------- */
 function rStore(b){
- const draw=()=>{b.innerHTML=`<div class="title">Apps</div><div class="grp">${CAT.map((a,i)=>{const have=S.web.some(w=>w.n===a.n);return `<div class="row">${icHTML(a)}<div class="g">${esc(a.n)}<div class="sub">${a.m==='ext'?'Opens in Telegram browser':'Opens inside phone'}</div></div><button class="pill" data-i="${i}">${have?'OPEN':'GET'}</button></div>`}).join('')}</div>
+ const draw=()=>{b.innerHTML=`<div class="title">Apps</div><div class="grp">${CAT.map((a,i)=>{const have=S.web.some(w=>w.n===a.n);return `<div class="row">${icHTML(a)}<div class="g">${esc(a.n)}<div class="sub">${a.m==='ext'&&!NATIVE[a.n]?'Opens in Telegram browser':'Opens inside phone'}</div></div><button class="pill" data-i="${i}">${have?'OPEN':'GET'}</button></div>`}).join('')}</div>
  <div class="cap">Add Custom App</div><div class="grp"><div class="row"><input class="f" id="cn" placeholder="Name"></div><div class="row"><input class="f" id="cu" placeholder="https://website.com" inputmode="url" autocapitalize="off"></div><div class="row"><input class="f" id="ce" placeholder="Emoji (🎬)" maxlength="2"></div>
  <div class="row"><div class="g">Open inside phone</div><div id="cm">${sw(1)}</div></div></div><button class="btn" id="ca">Add to Home Screen</button>`;
   $$('.pill',b).forEach(p=>p.onclick=()=>{const a=CAT[+p.dataset.i],ex=S.web.find(w=>w.n===a.n);if(ex)return openApp(ex.id);const n=mk(a,S.web.length);S.web.push(n);S.home.push(n.id);save();renderHome();pushNotif('App Store',a.n+' installed','🅰️');draw()});
@@ -511,6 +525,36 @@ function rVoice(b){let rec=null,stream=null,ch=[];
     rec.onstop=()=>{VM.unshift({n:'Recording '+(VM.length+1),u:URL.createObjectURL(new Blob(ch,{type:rec.mimeType}))});stream.getTracks().forEach(t=>t.stop());draw()};rec.start();draw()}
    catch(e){alert('Mic permission nahi mili')}}};
  draw()}
+
+/* ---------- YouTube (inside phone) ---------- */
+function rYT(b){b.classList.add('fit');b.style.background='#0f0f0f';b.style.color='#fff';
+ b.innerHTML=`<div class="webbar" style="background:#0f0f0f;border-color:#333"><input class="f" id="yq" placeholder="Search or paste YouTube link" style="flex:1;color:#fff"><button id="yg">🔍</button><button id="yk">🔑</button></div><div id="yp"></div><div id="yr" style="flex:1;overflow:auto;padding:8px"></div>`;
+ const yp=$('#yp',b),yr=$('#yr',b);
+ const play=id=>{yp.innerHTML=`<iframe class="web" style="flex:none;height:220px;background:#000" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1"></iframe>`};
+ const go=async()=>{const q=$('#yq',b).value.trim();if(!q)return;const m=q.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)||q.match(/^([\w-]{11})$/);
+  if(m)return play(m[1]);
+  if(!S.ytkey){yr.innerHTML='<div class="sub" style="padding:14px">Search ke liye 🔑 dabake free YouTube API key daalo, ya video ka link paste karo.</div>';return}
+  yr.textContent='Loading…';
+  try{const j=await (await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=15&q='+encodeURIComponent(q)+'&key='+S.ytkey)).json();
+   if(j.error)throw 0;yr.innerHTML='';j.items.forEach(v=>{const e=H(`<div style="display:flex;gap:10px;margin-bottom:12px"><img src="${v.snippet.thumbnails.medium.url}" style="width:140px;border-radius:8px"><div style="font-size:14px"></div></div>`);$('div',e).textContent=v.snippet.title;e.onclick=()=>play(v.id.videoId);yr.appendChild(e)})}
+  catch(e){yr.innerHTML='<div class="sub" style="padding:14px">Search fail — API key check karo.</div>'}};
+ $('#yg',b).onclick=go;$('#yq',b).onkeydown=e=>{if(e.key==='Enter')go()};
+ $('#yk',b).onclick=()=>{const k=ask('YouTube Data API v3 key daalo',S.ytkey||'');if(k!==null){S.ytkey=k.trim();save()}}}
+
+/* ---------- Phone ---------- */
+function rPhone(b){b.innerHTML=`<div class="title">Keypad</div><div id="pn" style="text-align:center;font-size:34px;min-height:48px;padding:8px"></div><div id="pk" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 40px"></div><button class="btn" id="pc" style="background:#34c759">📞 Call</button>`;
+ let n='';const d=()=>$('#pn',b).textContent=n;
+ ['1','2','3','4','5','6','7','8','9','*','0','#'].forEach(k=>{const e=H(`<button style="height:62px;border-radius:50%;border:0;background:var(--card);color:var(--tx);font-size:28px">${k}</button>`);e.onclick=()=>{n+=k;d()};$('#pk',b).appendChild(e)});
+ $('#pn',b).onclick=()=>{n=n.slice(0,-1);d()};$('#pc',b).onclick=()=>{if(n)location.href='tel:'+n}}
+
+/* ---------- Mail ---------- */
+function rMail(b){b.innerHTML=`<div class="title">New Message</div><div class="grp"><div class="row"><input class="f" id="mt" placeholder="To" inputmode="email"></div><div class="row"><input class="f" id="ms" placeholder="Subject"></div><div class="row"><textarea class="f" id="mb" placeholder="Write…" style="height:180px;resize:none"></textarea></div></div><button class="btn" id="mx">Send</button>`;
+ $('#mx',b).onclick=()=>{location.href=`mailto:${encodeURIComponent($('#mt',b).value)}?subject=${encodeURIComponent($('#ms',b).value)}&body=${encodeURIComponent($('#mb',b).value)}`}}
+
+/* ---------- Translate ---------- */
+function rTrans(b){b.innerHTML=`<div class="title">Translate</div><div class="grp"><div class="row"><textarea class="f" id="tx" placeholder="Enter text" style="height:100px;resize:none"></textarea></div><div class="row"><div class="g">Translate to</div><select id="tl" class="f" style="max-width:130px"><option value="hi">Hindi</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="ar">Arabic</option></select></div><div class="row"><div class="g" id="to" style="min-height:60px"></div></div></div><button class="btn" id="tb">Translate</button>`;
+ $('#tb',b).onclick=async()=>{const t=$('#tx',b).value.trim();if(!t)return;$('#to',b).textContent='…';
+  try{const j=await (await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t)+'&langpair=autodetect|'+$('#tl',b).value)).json();$('#to',b).textContent=j.responseData.translatedText}catch(e){$('#to',b).textContent='Translate fail'}}}
 
 /* ---------- Calculator ---------- */
 function rCalc(b){let disp='0',acc=null,op=null,fresh=true;
